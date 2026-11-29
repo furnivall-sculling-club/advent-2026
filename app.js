@@ -28,6 +28,8 @@ let currentYear = new Date().getFullYear();
 let opened = new Set();
 let previewOpened = new Set();
 let activeDoor = null;
+let loadingDoor = false;
+let refreshRequest = null;
 let closing = false;
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const progressKey = (isPreview) => `oars-advent-${isPreview ? 'preview-' : ''}${currentYear}`;
@@ -89,16 +91,40 @@ function render() {
     calendar.append(button);
   }
 }
-function openDoor(day, button) {
-  if (activeDoor !== null || modal.open) return;
+async function fetchChallenge(day) {
+  // Use a fresh URL for shared caches as well as bypassing the browser cache.
+  const response = await fetch(`./content.json?t=${Date.now()}`, { cache: 'no-store' });
+  if (!response.ok) throw new Error(`Could not load calendar data (${response.status})`);
+  const days = await response.json();
+  const title = days.find(item => item.day === day)?.title;
+  if (typeof title !== 'string' || !title.trim()) throw new Error(`Missing challenge for day ${day}`);
+  return title;
+}
+
+async function openDoor(day, button) {
+  if (activeDoor !== null || loadingDoor || modal.open) return;
   if (!preview.checked && !available(day)) {
     jiggleDoor(button);
     toast(`This door opens on ${day} December.`);
     return;
   }
+  loadingDoor = true;
+  button.setAttribute('aria-busy', 'true');
+  let title;
+  try {
+    title = await fetchChallenge(day);
+  } catch {
+    toast('Could not load this challenge. Try opening the door again.');
+    return;
+  } finally {
+    loadingDoor = false;
+    button.removeAttribute('aria-busy');
+  }
+  refreshCalendarDate();
+  if (!preview.checked && !available(day)) return;
+  button = calendar.querySelector(`[data-day="${day}"]`);
   activeDoor = day;
-  const content = window.ADVENT_CONTENT.find(item => item.day === day) || { title: 'Placeholder: 3x30 UT2' };
-  modalTitle.textContent = content.title;
+  modalTitle.textContent = title;
   modalIcon.innerHTML = rowingIcon(day);
   (preview.checked ? previewOpened : opened).add(day);
   save();
@@ -142,6 +168,7 @@ function closeDoor() {
 modal.addEventListener('cancel', event => { event.preventDefault(); closeDoor(); });
 modal.addEventListener('close', () => {
   closing = false;
+  refreshRequest = null;
   modal.classList.remove('revealing', 'closing', 'unwrapping');
   render();
   calendar.querySelector(`[data-day="${activeDoor}"]`)?.focus({ preventScroll: true });
@@ -156,8 +183,32 @@ window.addEventListener('storage', event => {
   }
 });
 let renderedDate = new Date().toDateString();
-setInterval(() => {
+async function refreshCalendarDate() {
   const date = new Date().toDateString();
-  if (date !== renderedDate && !modal.open) { renderedDate = date; render(); }
-}, 10000);
+  if (date === renderedDate) return;
+  renderedDate = date;
+  if (!modal.open) {
+    render();
+    return;
+  }
+  if (!preview.checked && !available(activeDoor)) {
+    closeDoor();
+    return;
+  }
+  modalTitle.textContent = 'Refreshing challenge…';
+  const request = fetchChallenge(activeDoor);
+  refreshRequest = request;
+  let title;
+  try {
+    title = await request;
+  } catch {
+    title = 'Could not refresh this challenge. Close the door and try again.';
+  }
+  if (modal.open && refreshRequest === request) modalTitle.textContent = title;
+}
+setInterval(refreshCalendarDate, 10000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshCalendarDate();
+});
+window.addEventListener('pageshow', refreshCalendarDate);
 render();
