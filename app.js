@@ -1,8 +1,11 @@
 const calendar = document.querySelector('#calendar');
-// Temporary testing default. Set PREVIEW_DEFAULT to false before December.
-const PREVIEW_DEFAULT = true;
-const previewParameter = new URLSearchParams(location.search).get('preview');
-const preview = { checked: previewParameter === null ? PREVIEW_DEFAULT : previewParameter === '1' };
+const londonDate = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/London', year: 'numeric', month: 'numeric', day: 'numeric',
+});
+function calendarDate() {
+  const [day, month, year] = londonDate.format().split('/').map(Number);
+  return { day, month, year };
+}
 const doorOrder = [7, 18, 3, 22, 11, 1, 14, 5, 24, 9, 16, 20, 2, 13, 8, 19, 4, 23, 17, 6, 21, 10, 15, 12];
 const doorColours = ["myrtle", "mauve", "myrtle", "slate", "gold", "blue", "mauve", "myrtle", "slate", "rose", "slate", "mauve", "gold", "blue", "rose", "slate", "myrtle", "gold", "blue", "mauve", "blue", "rose", "gold", "rose"];
 const doorRibbons = ['bottom', 'corner-right', 'corner-left', 'corner-left', 'right', 'corner-right', 'left', 'left', 'top', 'left', 'top', 'left', 'top', 'bottom', 'corner-right', 'right', 'right', 'corner-left', 'right', 'bottom', 'corner-right', 'corner-left', 'top', 'bottom'];
@@ -25,15 +28,14 @@ const rowingIcons = [
   '<path d="M6 9c5 0 5-3 9-3s5 3 10 3 5-3 9-3M3 16c5 0 6-3 11-3s6 3 12 3 7-3 11-3M9 23c4 0 5-2 9-2s5 2 10 2"/>'
 ];
 const rowingIcon = day => `<svg viewBox="0 0 40 30" aria-hidden="true">${rowingIcons[(day - 1) % rowingIcons.length]}</svg>`;
-let currentYear = new Date().getFullYear();
+let currentYear = calendarDate().year;
 let opened = new Set();
-let previewOpened = new Set();
 let activeDoor = null;
 let loadingDoor = false;
 let refreshRequest = null;
 let closing = false;
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const progressKey = (isPreview) => `oars-advent-${isPreview ? 'preview-' : ''}${currentYear}`;
+const progressKey = () => `oars-advent-${currentYear}`;
 function readSet(key) {
   try {
     const value = JSON.parse(localStorage.getItem(key) || '[]');
@@ -41,16 +43,15 @@ function readSet(key) {
   } catch { return new Set(); }
 }
 function readProgress() {
-  opened = readSet(progressKey(false));
-  previewOpened = readSet(progressKey(true));
+  opened = readSet(progressKey());
 }
 readProgress();
-function available(day, date = new Date()) {
-  return date.getMonth() === 11 && date.getDate() >= day;
+function available(day, date = calendarDate()) {
+  return date.month === 12 && date.day >= day;
 }
 function save() {
   try {
-    localStorage.setItem(progressKey(preview.checked), JSON.stringify([...(preview.checked ? previewOpened : opened)]));
+    localStorage.setItem(progressKey(), JSON.stringify([...opened]));
   } catch { toast('Your browser could not save progress. You can still enjoy every door.'); }
 }
 function toast(message) {
@@ -71,16 +72,15 @@ function jiggleDoor(button) {
 }
 
 function render() {
-  const now = new Date();
-  if (now.getFullYear() !== currentYear) { currentYear = now.getFullYear(); readProgress(); }
-  const progress = preview.checked ? previewOpened : opened;
+  const now = calendarDate();
+  if (now.year !== currentYear) { currentYear = now.year; readProgress(); }
   calendar.replaceChildren();
   for (const day of doorOrder) {
-    const unlocked = preview.checked || available(day, now);
-    const seen = progress.has(day);
+    const unlocked = available(day, now);
+    const seen = unlocked && opened.has(day);
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'door' + (seen ? ' viewed' : '') + (!preview.checked && now.getMonth() === 11 && now.getDate() === day ? ' today' : '');
+    button.className = 'door' + (seen ? ' viewed' : '') + (now.month === 12 && now.day === day ? ' today' : '');
     button.dataset.day = day;
     button.dataset.colour = doorColours[doorOrder.indexOf(day)];
     button.dataset.ribbon = doorRibbons[doorOrder.indexOf(day)];
@@ -104,7 +104,7 @@ async function fetchChallenge(day) {
 
 async function openDoor(day, button) {
   if (activeDoor !== null || loadingDoor || modal.open) return;
-  if (!preview.checked && !available(day)) {
+  if (!available(day)) {
     jiggleDoor(button);
     toast(`This door opens on ${day} December.`);
     return;
@@ -122,13 +122,13 @@ async function openDoor(day, button) {
     button.removeAttribute('aria-busy');
   }
   refreshCalendarDate();
-  if (!preview.checked && !available(day)) return;
+  if (!available(day)) return;
   button = calendar.querySelector(`[data-day="${day}"]`);
   activeDoor = day;
   modalTitle.textContent = `Day ${day}:`;
   modalChallenge.textContent = challenge;
   modalIcon.innerHTML = rowingIcon(day);
-  (preview.checked ? previewOpened : opened).add(day);
+  opened.add(day);
   save();
   modal.showModal();
   const ribbon = button.querySelector('.ribbon');
@@ -180,20 +180,20 @@ modal.querySelector('.close').onclick = closeDoor;
 modal.addEventListener('click', event => { if (event.target === modal) closeDoor(); });
 document.querySelector('#back').onclick = closeDoor;
 window.addEventListener('storage', event => {
-  if (event.key === null || event.key === progressKey(false) || event.key === progressKey(true)) {
+  if (event.key === null || event.key === progressKey()) {
     readProgress(); if (!modal.open) render();
   }
 });
-let renderedDate = new Date().toDateString();
+let renderedDate = londonDate.format();
 async function refreshCalendarDate() {
-  const date = new Date().toDateString();
+  const date = londonDate.format();
   if (date === renderedDate) return;
   renderedDate = date;
   if (!modal.open) {
     render();
     return;
   }
-  if (!preview.checked && !available(activeDoor)) {
+  if (!available(activeDoor)) {
     closeDoor();
     return;
   }
