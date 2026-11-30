@@ -56,6 +56,7 @@ html:has(#door-dialog[open]){overflow:hidden}
   padding:clamp(28px,6vh,44px) clamp(20px,6vw,36px) clamp(26px,5vh,36px);
 }
 dialog h2{font-family:'Libre Caslon Display',Georgia,serif;font-weight:400;font-size:clamp(32px,8.5vw,42px);line-height:1.1;margin:18px 0 22px;text-wrap:balance}
+#modal-title:focus{outline:none}
 .challenge{margin:0 0 22px;padding-inline-start:1.35em;text-align:start;font-size:1rem;line-height:1.6}
 dialog p:not(.eyebrow){line-height:1.8;color:#64725f;font-size:14px;white-space:pre-line}.eyebrow{font-size:10px;letter-spacing:2.5px;font-weight:600}
 .close{position:absolute;right:10px;top:10px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;font-size:28px;line-height:1;color:var(--ink)}
@@ -74,7 +75,7 @@ dialog p:not(.eyebrow){line-height:1.8;color:#64725f;font-size:14px;white-space:
 }
 .modal-icon svg{width:34px;height:27px}
 .primary{background:var(--myrtle);color:var(--paper);border:0;border-radius:5px;min-height:44px;padding:12px 22px}
-#modal-link{color:#806b3e;display:block;margin-top:20px}#modal-link[hidden]{display:none}
+#modal-link{display:block;width:fit-content;margin:0 auto 20px;color:var(--myrtle);text-underline-offset:.2em}#modal-link[hidden]{display:none}
 #toast{position:fixed;bottom:25px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--myrtle);color:var(--paper);padding:14px 22px;border-radius:8px;transition:.2s;z-index:10;max-width:90%;text-align:center;font-size:13px}#toast.visible{opacity:1;transform:translate(-50%,0)}
 #door-dialog.revealing .letter{animation:note-reveal .64s linear var(--unwrap-delay,0s) both}
 #door-dialog.revealing .letter-content{animation:note-content .64s ease-out var(--unwrap-delay,0s) both}

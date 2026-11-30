@@ -1,5 +1,9 @@
 [
-  { "day": 1, "title": "Create your own physical 16 square Furnivall Dev Squad Bingo Card. Whoever gets bingo first Wins 5 points." },
+  {
+    "day": 1,
+    "title": "Create your own physical 16 square Furnivall Dev Squad Bingo Card. Whoever gets bingo first Wins 5 points.",
+    "download": { "href": "output/pdf/ergvent-bingo.pdf", "label": "Ergvent Bingo Template" }
+  },
   { "day": 2, "title": "Watch the movie ‘The Boys in the Boat’, about a Washington uni crew that won gold at the 1936 Berlin Olympics. 1 point for completing the challenge." },
   { "day": 3, "title": "Learn the names of all the club level events at Henley Royal Regatta. I will test your knowledge on this after the hard erg. 1 point for completing the challenge." },
   { "day": 4, "title": "Friday Night Christmas & Rowing Pub Quiz. 3 points for winning team. 2 points for 2nd. 1 point for 3rd." },

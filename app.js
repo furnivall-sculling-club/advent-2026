@@ -20,6 +20,7 @@ const doorRibbons = ['bottom', 'corner-right', 'corner-left', 'corner-left', 'ri
 const modal = document.querySelector('#door-dialog');
 const modalTitle = document.querySelector('#modal-title');
 const modalChallenge = document.querySelector('#modal-challenge');
+const modalLink = document.querySelector('#modal-link');
 const modalIcon = modal.querySelector('.modal-icon');
 const rowingIcons = [
   // Crossed spoon blades.
@@ -106,9 +107,17 @@ async function fetchChallenge(day) {
   const response = await fetch(`./content.json?t=${Date.now()}`, { cache: 'no-store' });
   if (!response.ok) throw new Error(`Could not load calendar data (${response.status})`);
   const days = await response.json();
-  const challenge = days.find(item => item.day === day)?.title;
-  if (typeof challenge !== 'string' || !challenge.trim()) throw new Error(`Missing challenge for day ${day}`);
+  const challenge = days.find(item => item.day === day);
+  if (typeof challenge?.title !== 'string' || !challenge.title.trim()) throw new Error(`Missing challenge for day ${day}`);
   return challenge;
+}
+
+function renderChallenge({ title, download }) {
+  modalChallenge.textContent = title;
+  modalLink.hidden = !download;
+  modalLink.textContent = download?.label ?? '';
+  if (download) modalLink.href = download.href;
+  else modalLink.removeAttribute('href');
 }
 
 async function openDoor(day, button) {
@@ -135,7 +144,7 @@ async function openDoor(day, button) {
   button = calendar.querySelector(`[data-day="${day}"]`);
   activeDoor = day;
   modalTitle.textContent = `Day ${day}:`;
-  modalChallenge.textContent = challenge;
+  renderChallenge(challenge);
   modalIcon.innerHTML = rowingIcon(day);
   if (!previewActive()) {
     opened.add(day);
@@ -211,16 +220,16 @@ async function refreshCalendarDate() {
     closeDoor();
     return;
   }
-  modalChallenge.textContent = 'Refreshing challenge…';
+  renderChallenge({ title: 'Refreshing challenge…' });
   const request = fetchChallenge(activeDoor);
   refreshRequest = request;
   let challenge;
   try {
     challenge = await request;
   } catch {
-    challenge = 'Could not refresh this challenge. Close the door and try again.';
+    challenge = { title: 'Could not refresh this challenge. Close the door and try again.' };
   }
-  if (modal.open && refreshRequest === request) modalChallenge.textContent = challenge;
+  if (modal.open && refreshRequest === request) renderChallenge(challenge);
 }
 setInterval(refreshCalendarDate, 10000);
 document.addEventListener('visibilitychange', () => {
