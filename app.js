@@ -6,6 +6,14 @@ function calendarDate() {
   const [day, month, year] = londonDate.format().split('/').map(Number);
   return { day, month, year };
 }
+// Preview links use ?secret=<token>.<Unix expiry in seconds>.
+const previewToken = 'xbdgL76PnIFwlcjEXbmyStOe';
+const previewLink = new URLSearchParams(location.search).get('secret') ?? '';
+const previewMatch = /^([A-Za-z0-9_-]+)\.([0-9]+)$/.exec(previewLink);
+const previewExpiresAt = previewMatch?.[1] === previewToken ? Number(previewMatch[2]) * 1000 : 0;
+function previewActive() {
+  return Number.isSafeInteger(previewExpiresAt) && Date.now() < previewExpiresAt;
+}
 const doorOrder = [7, 18, 3, 22, 11, 1, 14, 5, 24, 9, 16, 20, 2, 13, 8, 19, 4, 23, 17, 6, 21, 10, 15, 12];
 const doorColours = ["myrtle", "mauve", "myrtle", "slate", "gold", "blue", "mauve", "myrtle", "slate", "rose", "slate", "mauve", "gold", "blue", "rose", "slate", "myrtle", "gold", "blue", "mauve", "blue", "rose", "gold", "rose"];
 const doorRibbons = ['bottom', 'corner-right', 'corner-left', 'corner-left', 'right', 'corner-right', 'left', 'left', 'top', 'left', 'top', 'left', 'top', 'bottom', 'corner-right', 'right', 'right', 'corner-left', 'right', 'bottom', 'corner-right', 'corner-left', 'top', 'bottom'];
@@ -74,9 +82,10 @@ function jiggleDoor(button) {
 function render() {
   const now = calendarDate();
   if (now.year !== currentYear) { currentYear = now.year; readProgress(); }
+  const preview = previewActive();
   calendar.replaceChildren();
   for (const day of doorOrder) {
-    const unlocked = available(day, now);
+    const unlocked = preview || available(day, now);
     const seen = unlocked && opened.has(day);
     const button = document.createElement('button');
     button.type = 'button';
@@ -104,7 +113,7 @@ async function fetchChallenge(day) {
 
 async function openDoor(day, button) {
   if (activeDoor !== null || loadingDoor || modal.open) return;
-  if (!available(day)) {
+  if (!previewActive() && !available(day)) {
     jiggleDoor(button);
     toast(`This door opens on ${day} December.`);
     return;
@@ -122,14 +131,16 @@ async function openDoor(day, button) {
     button.removeAttribute('aria-busy');
   }
   refreshCalendarDate();
-  if (!available(day)) return;
+  if (!previewActive() && !available(day)) return;
   button = calendar.querySelector(`[data-day="${day}"]`);
   activeDoor = day;
   modalTitle.textContent = `Day ${day}:`;
   modalChallenge.textContent = challenge;
   modalIcon.innerHTML = rowingIcon(day);
-  opened.add(day);
-  save();
+  if (!previewActive()) {
+    opened.add(day);
+    save();
+  }
   modal.showModal();
   const ribbon = button.querySelector('.ribbon');
   if (reducedMotion()) {
@@ -185,15 +196,18 @@ window.addEventListener('storage', event => {
   }
 });
 let renderedDate = londonDate.format();
+let renderedPreview = previewActive();
 async function refreshCalendarDate() {
   const date = londonDate.format();
-  if (date === renderedDate) return;
+  const preview = previewActive();
+  if (date === renderedDate && preview === renderedPreview) return;
   renderedDate = date;
+  renderedPreview = preview;
   if (!modal.open) {
     render();
     return;
   }
-  if (!available(activeDoor)) {
+  if (!preview && !available(activeDoor)) {
     closeDoor();
     return;
   }
