@@ -8,6 +8,7 @@ const doorColours = ["myrtle", "mauve", "myrtle", "slate", "gold", "blue", "mauv
 const doorRibbons = ['bottom', 'corner-right', 'corner-left', 'corner-left', 'right', 'corner-right', 'left', 'left', 'top', 'left', 'top', 'left', 'top', 'bottom', 'corner-right', 'right', 'right', 'corner-left', 'right', 'bottom', 'corner-right', 'corner-left', 'top', 'bottom'];
 const modal = document.querySelector('#door-dialog');
 const modalTitle = document.querySelector('#modal-title');
+const modalChallenge = document.querySelector('#modal-challenge');
 const modalIcon = modal.querySelector('.modal-icon');
 const rowingIcons = [
   // Crossed spoon blades.
@@ -96,9 +97,9 @@ async function fetchChallenge(day) {
   const response = await fetch(`./content.json?t=${Date.now()}`, { cache: 'no-store' });
   if (!response.ok) throw new Error(`Could not load calendar data (${response.status})`);
   const days = await response.json();
-  const title = days.find(item => item.day === day)?.title;
-  if (typeof title !== 'string' || !title.trim()) throw new Error(`Missing challenge for day ${day}`);
-  return title;
+  const challenge = days.find(item => item.day === day)?.title;
+  if (typeof challenge !== 'string' || !challenge.trim()) throw new Error(`Missing challenge for day ${day}`);
+  return challenge;
 }
 
 async function openDoor(day, button) {
@@ -110,9 +111,9 @@ async function openDoor(day, button) {
   }
   loadingDoor = true;
   button.setAttribute('aria-busy', 'true');
-  let title;
+  let challenge;
   try {
-    title = await fetchChallenge(day);
+    challenge = await fetchChallenge(day);
   } catch {
     toast('Could not load this challenge. Try opening the door again.');
     return;
@@ -124,7 +125,8 @@ async function openDoor(day, button) {
   if (!preview.checked && !available(day)) return;
   button = calendar.querySelector(`[data-day="${day}"]`);
   activeDoor = day;
-  modalTitle.textContent = title;
+  modalTitle.textContent = `Day ${day}:`;
+  modalChallenge.textContent = challenge;
   modalIcon.innerHTML = rowingIcon(day);
   (preview.checked ? previewOpened : opened).add(day);
   save();
@@ -195,16 +197,16 @@ async function refreshCalendarDate() {
     closeDoor();
     return;
   }
-  modalTitle.textContent = 'Refreshing challenge…';
+  modalChallenge.textContent = 'Refreshing challenge…';
   const request = fetchChallenge(activeDoor);
   refreshRequest = request;
-  let title;
+  let challenge;
   try {
-    title = await request;
+    challenge = await request;
   } catch {
-    title = 'Could not refresh this challenge. Close the door and try again.';
+    challenge = 'Could not refresh this challenge. Close the door and try again.';
   }
-  if (modal.open && refreshRequest === request) modalTitle.textContent = title;
+  if (modal.open && refreshRequest === request) modalChallenge.textContent = challenge;
 }
 setInterval(refreshCalendarDate, 10000);
 document.addEventListener('visibilitychange', () => {

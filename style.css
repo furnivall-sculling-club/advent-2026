@@ -56,6 +56,7 @@ html:has(#door-dialog[open]){overflow:hidden}
   padding:clamp(28px,6vh,44px) clamp(20px,6vw,36px) clamp(26px,5vh,36px);
 }
 dialog h2{font-family:'Libre Caslon Display',Georgia,serif;font-weight:400;font-size:clamp(32px,8.5vw,42px);line-height:1.1;margin:18px 0 22px;text-wrap:balance}
+.challenge{margin:0 0 22px;padding-inline-start:1.35em;text-align:start;font-size:1rem;line-height:1.6}
 dialog p:not(.eyebrow){line-height:1.8;color:#64725f;font-size:14px;white-space:pre-line}.eyebrow{font-size:10px;letter-spacing:2.5px;font-weight:600}
 .close{position:absolute;right:10px;top:10px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;font-size:28px;line-height:1;color:var(--ink)}
 .close:focus-visible{outline-offset:-3px}
