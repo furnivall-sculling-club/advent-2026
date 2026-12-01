@@ -20,7 +20,7 @@ const doorRibbons = ['bottom', 'corner-right', 'corner-left', 'corner-left', 'ri
 const modal = document.querySelector('#door-dialog');
 const modalTitle = document.querySelector('#modal-title');
 const modalChallenge = document.querySelector('#modal-challenge');
-const modalLink = document.querySelector('#modal-link');
+const modalDownloads = document.querySelector('#modal-downloads');
 const modalIcon = modal.querySelector('.modal-icon');
 const rowingIcons = [
   // Crossed spoon blades.
@@ -112,12 +112,17 @@ async function fetchChallenge(day) {
   return challenge;
 }
 
-function renderChallenge({ title, download }) {
+function renderChallenge({ title, download, additionalDownloads = [] }) {
   modalChallenge.textContent = title;
-  modalLink.hidden = !download;
-  modalLink.textContent = download?.label ?? '';
-  if (download) modalLink.href = download.href;
-  else modalLink.removeAttribute('href');
+  const downloads = download ? [download, ...additionalDownloads] : additionalDownloads;
+  const links = downloads.map(({ href, label }) => {
+    const link = document.createElement('a');
+    link.href = href;
+    link.textContent = label;
+    link.download = '';
+    return link;
+  });
+  modalDownloads.replaceChildren(...links);
 }
 
 async function openDoor(day, button) {
